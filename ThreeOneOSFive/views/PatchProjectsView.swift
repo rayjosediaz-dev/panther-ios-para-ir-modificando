@@ -385,11 +385,22 @@ struct PatchProjectsView: View {
         .background(Color(red: 0.035, green: 0.035, blue: 0.08))
     }
 
+    private var backgroundHeaderSpacing: CGFloat {
+        switch selectedBackground {
+        case "Fondo 1": return 152
+        case "Fondo 2": return 140
+        case "Fondo 3": return 160
+        case "Fondo 4": return 148
+        case "Fondo 5": return 156
+        default: return 152
+        }
+    }
+
     private func neonPatchLayout(geometry: GeometryProxy) -> some View {
         let scale = min(geometry.size.width / 390, geometry.size.height / 844, 1.15)
         let canvasWidth = 390 * scale
         let canvasHeight = 844 * scale
-        return ZStack(alignment: .top) {
+        return ZStack {
             Color.black
             animatedPatchBackground(width: geometry.size.width, height: geometry.size.height)
             VStack(spacing: 0) {
@@ -420,7 +431,7 @@ struct PatchProjectsView: View {
                 }
                 .padding(.trailing, 20)
                 .frame(height: 78)
-                Spacer().frame(height: 152)
+                Spacer().frame(height: backgroundHeaderSpacing)
                 HStack(spacing: 7) {
                     Image("PantherAppMark")
                         .resizable()
@@ -504,10 +515,9 @@ struct PatchProjectsView: View {
                 Spacer().frame(height: 35)
             }
             .frame(width: 390, height: 844)
+            .scaleEffect(scale, anchor: .center)
+            .frame(width: canvasWidth, height: canvasHeight)
         }
-        .frame(width: 390, height: 844)
-        .scaleEffect(scale, anchor: .center)
-        .frame(width: canvasWidth, height: canvasHeight)
         .frame(width: geometry.size.width, height: geometry.size.height, alignment: .center)
         .clipped()
     }
@@ -532,10 +542,10 @@ struct PatchProjectsView: View {
             let t = timeline.date.timeIntervalSinceReferenceDate
             Image(selectedBackgroundAsset)
                 .resizable()
-                .scaledToFit()
+                .scaledToFill()
                 .frame(width: width, height: height)
                 // Ajuste proporcional: evita recortes y zoom exagerado.
-                .scaleEffect(reduceMotion ? 1 : 1 + 0.005 * sin(t * 1.8))
+                .scaleEffect(reduceMotion ? 1 : 1.015 + 0.005 * sin(t * 1.8))
                 .offset(x: reduceMotion ? 0 : 2 * sin(t * 1.5),
                         y: reduceMotion ? 0 : 2 * sin(t * 2.0))
                 .clipped()
