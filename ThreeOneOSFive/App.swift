@@ -709,99 +709,110 @@ private struct PantherLoginView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var key = ""
 
+    // Los controles conservan proporciones y se centran sin estirar las imágenes.
     var body: some View {
-        GeometryReader { proxy in
-            ZStack(alignment: .topLeading) {
+        GeometryReader { geometry in
+            let available = geometry.size
+            let uiScale = min(available.width / 390, available.height / 844, 1.15)
+            let canvasWidth = 390 * uiScale
+            let canvasHeight = 844 * uiScale
+
+            ZStack {
                 Color.black
                 TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion)) { timeline in
                     let t = timeline.date.timeIntervalSinceReferenceDate
                     Image("PantherCustomBackground4")
                         .resizable()
-                        .scaledToFill()
-                        .frame(width: 390, height: 844)
-                        .scaleEffect(reduceMotion ? 1.04 : 1.04 + 0.014 * sin(t * 1.8))
-                        .offset(x: reduceMotion ? 0 : 6 * sin(t * 1.5),
-                                y: reduceMotion ? 0 : 5 * sin(t * 2.0))
-                        .frame(width: 390, height: 844)
-                        .clipped()
+                        .scaledToFit()
+                        .frame(width: available.width, height: available.height)
+                        .scaleEffect(reduceMotion ? 1 : 1 + 0.005 * sin(t * 1.8))
+                        .offset(x: reduceMotion ? 0 : 2 * sin(t * 1.5),
+                                y: reduceMotion ? 0 : 2 * sin(t * 2.0))
                 }
-                PantherNeonBrand()
-                    .frame(width: 350, height: 68)
-                    .position(x: 195, y: 365)
+                .frame(width: available.width, height: available.height)
+                .clipped()
 
-                HStack(spacing: 12) {
-                    Image(systemName: "key.fill")
-                        .font(.system(size: 21))
-                        .foregroundStyle(.white)
-                    Rectangle()
-                        .fill(Color.cyan.opacity(0.7))
-                        .frame(width: 1, height: 27)
-                    TextField("", text: $key,
-                              prompt: Text("Ingresa tu Key")
-                                .foregroundColor(.white.opacity(0.38)))
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .foregroundStyle(.white)
-                        .font(.system(size: 20, weight: .medium))
-                }
-                .padding(.horizontal, 20)
-                .frame(width: 350, height: 57)
-                .background(Color.black.opacity(0.86), in: RoundedRectangle(cornerRadius: 19))
-                .overlay(RoundedRectangle(cornerRadius: 19).stroke(Color.cyan, lineWidth: 2))
-                .shadow(color: .cyan.opacity(0.75), radius: 8)
-                .position(x: 195, y: 447)
+                LinearGradient(colors: [.clear, .black.opacity(0.22), .black.opacity(0.45)],
+                               startPoint: .top, endPoint: .bottom)
+                    .allowsHitTesting(false)
 
-                // The error is fixed between the input and button, so it never moves controls.
-                Group {
-                    if session.expiredNotice {
-                        Text("Key vencida")
-                    } else if let message = session.errorMessage {
-                        Text(message)
+                ZStack(alignment: .topLeading) {
+                    PantherNeonBrand()
+                        .frame(width: 350, height: 68)
+                        .position(x: 195, y: 365)
+
+                    HStack(spacing: 12) {
+                        Image(systemName: "key.fill")
+                            .font(.system(size: 21))
+                            .foregroundStyle(.white)
+                        Rectangle()
+                            .fill(Color.cyan.opacity(0.7))
+                            .frame(width: 1, height: 27)
+                        TextField("", text: $key,
+                                  prompt: Text("Ingresa tu Key")
+                                    .foregroundColor(.white.opacity(0.38)))
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .foregroundStyle(.white)
+                            .font(.system(size: 20, weight: .medium))
                     }
-                }
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(.orange)
-                .lineLimit(2)
-                .multilineTextAlignment(.center)
-                .frame(width: 340, height: 34)
-                .position(x: 195, y: 492)
+                    .padding(.horizontal, 20)
+                    .frame(width: 350, height: 57)
+                    .background(Color.black.opacity(0.86), in: RoundedRectangle(cornerRadius: 19))
+                    .overlay(RoundedRectangle(cornerRadius: 19).stroke(Color.cyan, lineWidth: 2))
+                    .shadow(color: .cyan.opacity(0.75), radius: 8)
+                    .position(x: 195, y: 447)
 
-                Button {
-                    Task { await session.activate(key: key) }
-                } label: {
-                    Label(session.isLoading ? "Verificando..." : "Entrar",
-                          systemImage: "rectangle.portrait.and.arrow.right")
-                        .font(.system(size: 22, weight: .bold))
-                        .foregroundStyle(.white)
-                        .frame(width: 275, height: 57)
-                        .background(Color.black.opacity(0.85), in: RoundedRectangle(cornerRadius: 19))
-                        .overlay(RoundedRectangle(cornerRadius: 19).stroke(Color.cyan, lineWidth: 2))
-                        .shadow(color: .cyan.opacity(0.9), radius: 9)
-                }
-                .disabled(session.isLoading)
-                .position(x: 195, y: 550)
+                    Group {
+                        if session.expiredNotice {
+                            Text("Key vencida")
+                        } else if let message = session.errorMessage {
+                            Text(message)
+                        }
+                    }
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(.orange)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.center)
+                    .frame(width: 340, height: 34)
+                    .position(x: 195, y: 492)
 
-                Text("¿No tienes una Key?")
-                    .font(.system(size: 18, weight: .bold))
-                    .foregroundStyle(.white)
-                    .position(x: 195, y: 685)
+                    Button {
+                        Task { await session.activate(key: key) }
+                    } label: {
+                        Label(session.isLoading ? "Verificando..." : "Entrar",
+                              systemImage: "rectangle.portrait.and.arrow.right")
+                            .font(.system(size: 22, weight: .bold))
+                            .foregroundStyle(.white)
+                            .frame(width: 275, height: 57)
+                            .background(Color.black.opacity(0.85), in: RoundedRectangle(cornerRadius: 19))
+                            .overlay(RoundedRectangle(cornerRadius: 19).stroke(Color.cyan, lineWidth: 2))
+                            .shadow(color: .cyan.opacity(0.9), radius: 9)
+                    }
+                    .disabled(session.isLoading)
+                    .position(x: 195, y: 550)
 
-                Link(destination: URL(string: "https://t.me/+6L89Qcso3w9kN2Yx")!) {
-                    Label("Únete a mi Telegram", systemImage: "paperplane.fill")
+                    Text("¿No tienes una Key?")
                         .font(.system(size: 18, weight: .bold))
-                        .foregroundStyle(.cyan)
-                        .frame(width: 320, height: 52)
-                        .background(Color.black.opacity(0.85), in: Capsule())
-                        .overlay(Capsule().stroke(Color.cyan, lineWidth: 2))
-                        .shadow(color: .cyan.opacity(0.6), radius: 7)
+                        .foregroundStyle(.white)
+                        .position(x: 195, y: 685)
+
+                    Link(destination: URL(string: "https://t.me/+6L89Qcso3w9kN2Yx")!) {
+                        Label("Únete a mi Telegram", systemImage: "paperplane.fill")
+                            .font(.system(size: 18, weight: .bold))
+                            .foregroundStyle(.cyan)
+                            .frame(width: 320, height: 52)
+                            .background(Color.black.opacity(0.85), in: Capsule())
+                            .overlay(Capsule().stroke(Color.cyan, lineWidth: 2))
+                            .shadow(color: .cyan.opacity(0.6), radius: 7)
+                    }
+                    .position(x: 195, y: 735)
                 }
-                .position(x: 195, y: 735)
+                .frame(width: 390, height: 844)
+                .scaleEffect(uiScale, anchor: .center)
+                .frame(width: canvasWidth, height: canvasHeight)
             }
-            .frame(width: 390, height: 844)
-            .scaleEffect(x: proxy.size.width / 390,
-                         y: proxy.size.height / 844,
-                         anchor: .topLeading)
-            .frame(width: proxy.size.width, height: proxy.size.height, alignment: .topLeading)
+            .frame(width: available.width, height: available.height)
         }
         .ignoresSafeArea()
         .statusBarHidden(true)
