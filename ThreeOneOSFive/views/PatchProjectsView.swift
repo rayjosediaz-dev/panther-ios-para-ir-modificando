@@ -386,10 +386,10 @@ struct PatchProjectsView: View {
     }
 
     private func neonPatchLayout(geometry: GeometryProxy) -> some View {
-        let scale = min(geometry.size.width / 390, geometry.size.height / 844)
+        let scale = min(geometry.size.width / 390, geometry.size.height / 844, 1.15)\n        let canvasWidth = 390 * scale\n        let canvasHeight = 844 * scale
         return ZStack(alignment: .top) {
             Color.black
-            animatedPatchBackground(width: 390)
+            animatedPatchBackground(width: geometry.size.width, height: geometry.size.height)
             VStack(spacing: 0) {
                 HStack(spacing: 12) {
                     Spacer()
@@ -504,8 +504,9 @@ struct PatchProjectsView: View {
             .frame(width: 390, height: 844)
         }
         .frame(width: 390, height: 844)
-        .scaleEffect(x: geometry.size.width / 390, y: geometry.size.height / 844, anchor: .topLeading)
-        .frame(width: geometry.size.width, height: geometry.size.height, alignment: .topLeading)
+        .scaleEffect(scale, anchor: .center)
+        .frame(width: canvasWidth, height: canvasHeight)
+        .frame(width: geometry.size.width, height: geometry.size.height, alignment: .center)
         .clipped()
     }
 
@@ -524,17 +525,17 @@ struct PatchProjectsView: View {
         }
     }
 
-    private func animatedPatchBackground(width: CGFloat) -> some View {
+    private func animatedPatchBackground(width: CGFloat, height: CGFloat) -> some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion)) { timeline in
             let t = timeline.date.timeIntervalSinceReferenceDate
             Image(selectedBackgroundAsset)
                 .resizable()
-                .scaledToFill()
-                .frame(width: 390, height: 844)
-                // Move the Ghostface artwork lower while keeping the entire viewport covered.
-                .scaleEffect(reduceMotion ? 1.13 : 1.13 + 0.014 * sin(t * 1.8))
-                .offset(x: reduceMotion ? 0 : 6 * sin(t * 1.5),
-                        y: reduceMotion ? 0 : 4 * sin(t * 2.0))
+                .scaledToFit()
+                .frame(width: width, height: height)
+                // Ajuste proporcional: evita recortes y zoom exagerado.
+                .scaleEffect(reduceMotion ? 1 : 1 + 0.005 * sin(t * 1.8))
+                .offset(x: reduceMotion ? 0 : 2 * sin(t * 1.5),
+                        y: reduceMotion ? 0 : 2 * sin(t * 2.0))
                 .clipped()
                 // Deja los personajes nítidos; oscurece solo la zona de controles.
                 .overlay {
