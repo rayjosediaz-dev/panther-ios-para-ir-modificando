@@ -723,9 +723,9 @@ private struct PantherLoginView: View {
                     let t = timeline.date.timeIntervalSinceReferenceDate
                     Image("PantherCustomBackground4")
                         .resizable()
-                        .scaledToFit()
+                        .scaledToFill()
                         .frame(width: available.width, height: available.height)
-                        .scaleEffect(reduceMotion ? 1 : 1 + 0.005 * sin(t * 1.8))
+                        .scaleEffect(reduceMotion ? 1 : 1.015 + 0.005 * sin(t * 1.8))
                         .offset(x: reduceMotion ? 0 : 2 * sin(t * 1.5),
                                 y: reduceMotion ? 0 : 2 * sin(t * 2.0))
                 }
