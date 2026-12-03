@@ -386,7 +386,9 @@ struct PatchProjectsView: View {
     }
 
     private func neonPatchLayout(geometry: GeometryProxy) -> some View {
-        let scale = min(geometry.size.width / 390, geometry.size.height / 844, 1.15)\n        let canvasWidth = 390 * scale\n        let canvasHeight = 844 * scale
+        let scale = min(geometry.size.width / 390, geometry.size.height / 844, 1.15)
+        let canvasWidth = 390 * scale
+        let canvasHeight = 844 * scale
         return ZStack(alignment: .top) {
             Color.black
             animatedPatchBackground(width: geometry.size.width, height: geometry.size.height)
