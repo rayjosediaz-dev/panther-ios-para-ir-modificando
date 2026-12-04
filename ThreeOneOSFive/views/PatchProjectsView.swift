@@ -45,23 +45,33 @@ struct PatchProjectsView: View {
 
     // Paleta única por fondo: todos los controles visibles se actualizan juntos.
     private var themeAccent: Color {
-        switch selectedBackground {
-        case "Fondo 1": return Color(red: 1.0, green: 0.26, blue: 0.33)
-        case "Fondo 2": return Color(red: 1.0, green: 0.16, blue: 0.28)
-        case "Fondo 3": return Color(red: 0.91, green: 0.18, blue: 0.22)
-        case "Fondo 4": return Color(red: 1.0, green: 0.28, blue: 0.18)
-        case "Fondo 5": return Color(red: 0.75, green: 0.22, blue: 0.39)
-        default: return Color(red: 1.0, green: 0.26, blue: 0.33)
+        // Sample the actual artwork rather than assigning red to every theme.
+        guard let image = UIImage(named: selectedBackgroundAsset)?.cgImage else { return .cyan }
+        let side = 24
+        var pixels = [UInt8](repeating: 0, count: side * side * 4)
+        let sampled: UIColor? = pixels.withUnsafeMutableBytes { buffer in
+            guard let context = CGContext(data: buffer.baseAddress, width: side, height: side,
+                bitsPerComponent: 8, bytesPerRow: side * 4,
+                space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+            context.draw(image, in: CGRect(x: 0, y: 0, width: CGFloat(side), height: CGFloat(side)))
+            let bytes = buffer.bindMemory(to: UInt8.self)
+            var bins = [Double](repeating: 0, count: 24)
+            for i in stride(from: 0, to: bytes.count, by: 4) {
+                let color = UIColor(red: CGFloat(bytes[i]) / 255, green: CGFloat(bytes[i+1]) / 255,
+                    blue: CGFloat(bytes[i+2]) / 255, alpha: 1)
+                var h: CGFloat = 0, sat: CGFloat = 0, v: CGFloat = 0, a: CGFloat = 0
+                guard color.getHue(&h, saturation: &sat, brightness: &v, alpha: &a),
+                      sat > 0.25, v > 0.2 else { continue }
+                bins[min(23, Int(h * 24))] += Double(sat * v)
+            }
+            guard let index = bins.indices.max(by: { bins[$0] < bins[$1] }), bins[index] > 0 else { return nil }
+            return UIColor(hue: (CGFloat(index) + 0.5) / 24, saturation: 0.72, brightness: 1, alpha: 1)
         }
+        return Color(uiColor: sampled ?? .systemGray)
     }
-    private var themeSecondary: Color {
-        switch selectedBackground {
-        case "Fondo 4": return Color(red: 1.0, green: 0.55, blue: 0.2)
-        case "Fondo 5": return Color(red: 0.34, green: 0.48, blue: 0.93)
-        default: return Color(red: 0.63, green: 0.25, blue: 0.77)
-        }
-    }
-    private var themePanel: Color { Color.black.opacity(0.84) }
+    private var themeSecondary: Color { themeAccent.opacity(0.75) }
+    private var themePanel: Color { Color.black.opacity(0.62) }
 
     // Orden fijo de arriba hacia abajo, independiente del estado de activación.
     private func avatarRank(_ name: String) -> Int {
@@ -490,7 +500,7 @@ struct PatchProjectsView: View {
                                 Text("MAX")
                                     .font(.system(size: 12, weight: .black, design: .rounded))
                             }
-                            .foregroundStyle(.yellow)
+                            .foregroundStyle(themeAccent)
                             Image(systemName: "bolt.fill")
                                 .font(.system(size: 15, weight: .heavy))
                                 .foregroundStyle(.white)
@@ -504,7 +514,7 @@ struct PatchProjectsView: View {
                         }
                         .frame(width: 173, height: 60)
                         .background(
-                            LinearGradient(colors: [Color.black.opacity(0.92), themeAccent.opacity(0.46)], startPoint: .leading, endPoint: .trailing),
+                            LinearGradient(colors: [Color.black.opacity(0.62), themeAccent.opacity(0.32)], startPoint: .leading, endPoint: .trailing),
                             in: RoundedRectangle(cornerRadius: 18)
                         )
                         .overlay(RoundedRectangle(cornerRadius: 18).stroke(themeAccent, lineWidth: 2))
@@ -540,30 +550,28 @@ struct PatchProjectsView: View {
     private func animatedPatchBackground(width: CGFloat, height: CGFloat) -> some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: reduceMotion)) { timeline in
             let t = timeline.date.timeIntervalSinceReferenceDate
-            Image(selectedBackgroundAsset)
-                .resizable()
-                .scaledToFill()
-                .frame(width: width, height: height)
-                // Ajuste proporcional: evita recortes y zoom exagerado.
-                .scaleEffect(reduceMotion ? 1 : 1.015 + 0.005 * sin(t * 1.8))
-                .offset(x: reduceMotion ? 0 : 2 * sin(t * 1.5),
-                        y: reduceMotion ? 0 : 2 * sin(t * 2.0))
-                .clipped()
-                // Deja los personajes nítidos; oscurece solo la zona de controles.
-                .overlay {
-                    LinearGradient(colors: [.clear, .black.opacity(0.16), .black.opacity(0.52)],
-                                   startPoint: .top, endPoint: .bottom)
-                        .allowsHitTesting(false)
-                }
-                .overlay {
-                    if !reduceMotion {
-                        LinearGradient(
-                            colors: [Color.clear, themeAccent.opacity(0.08 + 0.06 * sin(t * 2.8)), Color.clear],
-                            startPoint: .topLeading, endPoint: .bottomTrailing
-                        )
-                        .allowsHitTesting(false)
-                    }
-                }
+            ZStack {
+                Image(selectedBackgroundAsset)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: width, height: height)
+                    .clipped()
+                    .blur(radius: 28)
+                    .scaleEffect(1.12)
+                Image(selectedBackgroundAsset)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: width, height: height)
+                    .scaleEffect(reduceMotion ? 1 : 1 + 0.004 * sin(t * 1.8))
+            }
+            .frame(width: width, height: height)
+            .clipped()
+            .overlay {
+                LinearGradient(colors: [.clear, .black.opacity(0.08), .black.opacity(0.28)],
+                               startPoint: .top, endPoint: .bottom)
+                    .allowsHitTesting(false)
+            }
+            .allowsHitTesting(false)
         }
     }
 
