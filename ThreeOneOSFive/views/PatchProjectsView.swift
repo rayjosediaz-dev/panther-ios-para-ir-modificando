@@ -44,34 +44,26 @@ struct PatchProjectsView: View {
     }
 
     // Paleta única por fondo: todos los controles visibles se actualizan juntos.
-    private var themeAccent: Color {
-        // Sample the actual artwork rather than assigning red to every theme.
-        guard let image = UIImage(named: selectedBackgroundAsset)?.cgImage else { return .cyan }
-        let side = 24
-        var pixels = [UInt8](repeating: 0, count: side * side * 4)
-        let sampled: UIColor? = pixels.withUnsafeMutableBytes { buffer in
-            guard let context = CGContext(data: buffer.baseAddress, width: side, height: side,
-                bitsPerComponent: 8, bytesPerRow: side * 4,
-                space: CGColorSpaceCreateDeviceRGB(),
-                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
-            context.draw(image, in: CGRect(x: 0, y: 0, width: CGFloat(side), height: CGFloat(side)))
-            let bytes = buffer.bindMemory(to: UInt8.self)
-            var bins = [Double](repeating: 0, count: 24)
-            for i in stride(from: 0, to: bytes.count, by: 4) {
-                let color = UIColor(red: CGFloat(bytes[i]) / 255, green: CGFloat(bytes[i+1]) / 255,
-                    blue: CGFloat(bytes[i+2]) / 255, alpha: 1)
-                var h: CGFloat = 0, sat: CGFloat = 0, v: CGFloat = 0, a: CGFloat = 0
-                guard color.getHue(&h, saturation: &sat, brightness: &v, alpha: &a),
-                      sat > 0.25, v > 0.2 else { continue }
-                bins[min(23, Int(h * 24))] += Double(sat * v)
-            }
-            guard let index = bins.indices.max(by: { bins[$0] < bins[$1] }), bins[index] > 0 else { return nil }
-            return UIColor(hue: (CGFloat(index) + 0.5) / 24, saturation: 0.72, brightness: 1, alpha: 1)
+    private func accent(for name: String) -> Color {
+        switch name {
+        case "Fondo 1": return Color(red: 1, green: 0.23, blue: 0.32)
+        case "Fondo 2": return Color(red: 1, green: 0.49, blue: 0.22)
+        case "Fondo 3": return Color(red: 0.98, green: 0.81, blue: 0.85)
+        case "Fondo 4": return Color(red: 1, green: 0.16, blue: 0.43)
+        case "Fondo 5": return Color(red: 0.73, green: 0.54, blue: 1)
+        default: return .cyan
         }
-        return Color(uiColor: sampled ?? .systemGray)
     }
+    private var themeAccent: Color { accent(for: selectedBackground) }
     private var themeSecondary: Color { themeAccent.opacity(0.75) }
-    private var themePanel: Color { Color.black.opacity(0.62) }
+    private var themePanel: Color {
+        switch selectedBackground {
+        case "Fondo 2": return Color(red: 0.04, green: 0.07, blue: 0.15).opacity(0.77)
+        case "Fondo 3": return Color(red: 0.15, green: 0.08, blue: 0.10).opacity(0.78)
+        case "Fondo 5": return Color(red: 0.12, green: 0.06, blue: 0.22).opacity(0.77)
+        default: return Color(red: 0.12, green: 0.025, blue: 0.055).opacity(0.75)
+        }
+    }
 
     // Orden fijo de arriba hacia abajo, independiente del estado de activación.
     private func avatarRank(_ name: String) -> Int {
@@ -371,7 +363,7 @@ struct PatchProjectsView: View {
                         .frame(height: 126)
                         .clipShape(RoundedRectangle(cornerRadius: 14))
                         .overlay(RoundedRectangle(cornerRadius: 14)
-                            .stroke(pendingBackground == choice ? themeAccent : .white.opacity(0.2), lineWidth: pendingBackground == choice ? 3 : 1))
+                            .stroke(pendingBackground == choice ? accent(for: choice) : .white.opacity(0.2), lineWidth: pendingBackground == choice ? 3 : 1))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Elegir fondo " + choice)
@@ -556,13 +548,21 @@ struct PatchProjectsView: View {
                     .scaledToFill()
                     .frame(width: width, height: height)
                     .clipped()
-                    .blur(radius: 28)
+                    .blur(radius: 18)
                     .scaleEffect(1.12)
                 Image(selectedBackgroundAsset)
                     .resizable()
                     .scaledToFit()
-                    .frame(width: width, height: height)
+                    .frame(width: width, height: height * 0.46)
                     .scaleEffect(reduceMotion ? 1 : 1 + 0.004 * sin(t * 1.8))
+                    .mask {
+                        LinearGradient(stops: [
+                            .init(color: .white, location: 0),
+                            .init(color: .white, location: 0.78),
+                            .init(color: .clear, location: 1)
+                        ], startPoint: .top, endPoint: .bottom)
+                    }
+                    .frame(width: width, height: height, alignment: .top)
             }
             .frame(width: width, height: height)
             .clipped()
